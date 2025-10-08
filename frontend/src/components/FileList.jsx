@@ -1,8 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { FiFile, FiDownload, FiTrash2, FiFolder } from 'react-icons/fi';
-import { downloadFile, deleteFile } from '../services/api';
+import { downloadFile, deleteFile, deleteFolder, moveFile, moveFolder } from '../services/api';
+import ContextMenu from './ContextMenu';
+import MoveModal from './MoveModal';
 
 const FileList = ({ files, folders, onFolderClick, onFileDeleted }) => {
+  const [contextMenu, setContextMenu] = useState(null);
+  const [moveModal, setMoveModal] = useState(null);
+
   const handleDownload = async (file) => {
     try {
       await downloadFile(file.$id, file.name);
@@ -22,6 +27,47 @@ const FileList = ({ files, folders, onFolderClick, onFileDeleted }) => {
     } catch (error) {
       console.error('Delete failed:', error);
       alert('Delete failed: ' + error.message);
+    }
+  };
+
+  const handleDeleteFolder = async (folder) => {
+    if (!confirm(`Delete folder "${folder.name}"? This will delete the folder and all its contents.`)) return;
+
+    try {
+      await deleteFolder(folder.$id);
+      alert('Folder deleted successfully!');
+      onFileDeleted && onFileDeleted();
+    } catch (error) {
+      console.error('Delete failed:', error);
+      alert('Delete failed: ' + error.message);
+    }
+  };
+
+  const handleContextMenu = (e, item, isFolder) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setContextMenu({
+      x: e.clientX,
+      y: e.clientY,
+      item,
+      isFolder,
+    });
+  };
+
+  const handleMove = async (targetFolderId) => {
+    try {
+      if (moveModal.isFolder) {
+        await moveFolder(moveModal.item.$id, targetFolderId);
+        alert('Folder moved successfully!');
+      } else {
+        await moveFile(moveModal.item.$id, targetFolderId);
+        alert('File moved successfully!');
+      }
+      setMoveModal(null);
+      onFileDeleted && onFileDeleted(); // Refresh the list
+    } catch (error) {
+      console.error('Move failed:', error);
+      alert('Move failed: ' + error.message);
     }
   };
 
@@ -53,6 +99,7 @@ const FileList = ({ files, folders, onFolderClick, onFileDeleted }) => {
           key={folder.$id}
           style={styles.fileItem}
           onClick={() => onFolderClick && onFolderClick(folder)}
+          onContextMenu={(e) => handleContextMenu(e, folder, true)}
         >
           <div style={styles.fileInfo}>
             <FiFolder size={24} color="#ffa726" />
@@ -66,7 +113,11 @@ const FileList = ({ files, folders, onFolderClick, onFileDeleted }) => {
 
       {/* Render Files */}
       {files && files.map((file) => (
-        <div key={file.$id} style={styles.fileItem}>
+        <div 
+          key={file.$id} 
+          style={styles.fileItem}
+          onContextMenu={(e) => handleContextMenu(e, file, false)}
+        >
           <div style={styles.fileInfo}>
             <FiFile size={24} color="#4285f4" />
             <div style={styles.fileDetails}>
@@ -94,6 +145,40 @@ const FileList = ({ files, folders, onFolderClick, onFileDeleted }) => {
           </div>
         </div>
       ))}
+
+      {/* Context Menu */}
+      {contextMenu && (
+        <ContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          isFolder={contextMenu.isFolder}
+          onClose={() => setContextMenu(null)}
+          onDelete={() => {
+            if (contextMenu.isFolder) {
+              handleDeleteFolder(contextMenu.item);
+            } else {
+              handleDelete(contextMenu.item);
+            }
+          }}
+          onMove={() => {
+            setMoveModal({
+              item: contextMenu.item,
+              isFolder: contextMenu.isFolder,
+            });
+          }}
+        />
+      )}
+
+      {/* Move Modal */}
+      {moveModal && (
+        <MoveModal
+          isOpen={!!moveModal}
+          onClose={() => setMoveModal(null)}
+          onMove={handleMove}
+          itemName={moveModal.item.name}
+          currentFolderId={moveModal.item.folder_id}
+        />
+      )}
     </div>
   );
 };

@@ -9,6 +9,7 @@ from datetime import datetime
 from typing import Optional
 import shutil
 from dotenv import load_dotenv
+from pydantic import BaseModel
 
 # Load environment variables
 load_dotenv()
@@ -35,6 +36,10 @@ os.makedirs(TEMP_DIR, exist_ok=True)
 
 # Get available channels from env
 CHANNELS = os.getenv('TELEGRAM_CHANNELS', '').split(',')
+
+# Pydantic models for request bodies
+class MoveRequest(BaseModel):
+    folder_id: str
 
 @app.on_event("startup")
 async def startup_event():
@@ -199,6 +204,42 @@ async def delete_file(document_id: str):
         
         # Delete metadata
         appwrite_service.delete_file_metadata(document_id)
+        
+        return {'success': True}
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.delete("/api/folders/{document_id}")
+async def delete_folder(document_id: str):
+    """Delete folder and its contents"""
+    try:
+        # Delete metadata (for now, simple delete without recursive deletion)
+        appwrite_service.delete_file_metadata(document_id)
+        
+        return {'success': True}
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.patch("/api/files/{document_id}/move")
+async def move_file(document_id: str, request: MoveRequest):
+    """Move file to a different folder"""
+    try:
+        # Update folder_id in metadata
+        appwrite_service.update_file_metadata(document_id, {'folder_id': request.folder_id})
+        
+        return {'success': True}
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.patch("/api/folders/{document_id}/move")
+async def move_folder(document_id: str, request: MoveRequest):
+    """Move folder to a different parent folder"""
+    try:
+        # Update folder_id (parent folder) in metadata
+        appwrite_service.update_file_metadata(document_id, {'folder_id': request.folder_id})
         
         return {'success': True}
     

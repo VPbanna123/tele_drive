@@ -62,6 +62,7 @@ const FileManager = () => {
     const newBreadcrumbs = breadcrumbs.slice(0, index + 1);
     setBreadcrumbs(newBreadcrumbs);
     setCurrentFolder(newBreadcrumbs[newBreadcrumbs.length - 1].id);
+    setSearchQuery(''); // Clear search when navigating
   };
 
   const handleSearch = async (e) => {

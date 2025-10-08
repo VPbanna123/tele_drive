@@ -71,4 +71,23 @@ export const deleteFile = async (documentId) => {
   return response.data;
 };
 
+export const deleteFolder = async (documentId) => {
+  const response = await api.delete(`/api/folders/${documentId}`);
+  return response.data;
+};
+
+export const moveFile = async (documentId, newFolderId) => {
+  const response = await api.patch(`/api/files/${documentId}/move`, {
+    folder_id: newFolderId
+  });
+  return response.data;
+};
+
+export const moveFolder = async (documentId, newParentFolderId) => {
+  const response = await api.patch(`/api/folders/${documentId}/move`, {
+    folder_id: newParentFolderId
+  });
+  return response.data;
+};
+
 export default api;

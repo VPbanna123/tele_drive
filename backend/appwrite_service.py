@@ -167,5 +167,30 @@ class AppwriteService:
         except Exception as e:
             print(f"Appwrite search error: {e}")
             raise e
+    
+    def update_file_metadata(self, document_id: str, update_data: dict):
+        """Update file metadata - using direct REST API"""
+        try:
+            url = f"{self.endpoint}/databases/{self.database_id}/collections/{self.collection_id}/documents/{document_id}"
+            headers = {
+                'X-Appwrite-Project': self.project_id,
+                'X-Appwrite-Key': self.api_key,
+                'Content-Type': 'application/json'
+            }
+            
+            payload = {
+                'data': update_data
+            }
+            
+            response = requests.patch(url, json=payload, headers=headers)
+            
+            if response.status_code == 200:
+                return response.json()
+            else:
+                print(f"Appwrite update error: {response.text}")
+                raise Exception(f"Appwrite API error: {response.text}")
+        except Exception as e:
+            print(f"Appwrite update error: {e}")
+            raise e
 
 appwrite_service = AppwriteService()
