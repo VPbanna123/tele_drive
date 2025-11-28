@@ -1,8 +1,9 @@
+
 import React, { useState } from 'react';
-import { FiFile, FiDownload, FiTrash2, FiFolder } from 'react-icons/fi';
-import { downloadFile, deleteFile, deleteFolder, moveFile, moveFolder } from '../services/api';
+import { FiFile, FiDownload, FiTrash2, FiFolder, FiMoreVertical } from 'react-icons/fi';
 import ContextMenu from './ContextMenu';
 import MoveModal from './MoveModal';
+import { downloadFile, deleteFile, deleteFolder, moveFile, moveFolder } from '../services/api';
 
 const FileList = ({ files, folders, onFolderClick, onFileDeleted }) => {
   const [contextMenu, setContextMenu] = useState(null);
@@ -12,33 +13,26 @@ const FileList = ({ files, folders, onFolderClick, onFileDeleted }) => {
     try {
       await downloadFile(file.$id, file.name);
     } catch (error) {
-      console.error('Download failed:', error);
       alert('Download failed: ' + error.message);
     }
   };
 
   const handleDelete = async (file) => {
     if (!confirm(`Delete ${file.name}?`)) return;
-
     try {
       await deleteFile(file.$id);
-      alert('File deleted successfully!');
       onFileDeleted && onFileDeleted();
     } catch (error) {
-      console.error('Delete failed:', error);
       alert('Delete failed: ' + error.message);
     }
   };
 
   const handleDeleteFolder = async (folder) => {
-    if (!confirm(`Delete folder "${folder.name}"? This will delete the folder and all its contents.`)) return;
-
+    if (!confirm(`Delete folder "${folder.name}"? This will delete all contents.`)) return;
     try {
       await deleteFolder(folder.$id);
-      alert('Folder deleted successfully!');
       onFileDeleted && onFileDeleted();
     } catch (error) {
-      console.error('Delete failed:', error);
       alert('Delete failed: ' + error.message);
     }
   };
@@ -46,27 +40,19 @@ const FileList = ({ files, folders, onFolderClick, onFileDeleted }) => {
   const handleContextMenu = (e, item, isFolder) => {
     e.preventDefault();
     e.stopPropagation();
-    setContextMenu({
-      x: e.clientX,
-      y: e.clientY,
-      item,
-      isFolder,
-    });
+    setContextMenu({ x: e.clientX, y: e.clientY, item, isFolder });
   };
 
   const handleMove = async (targetFolderId) => {
     try {
       if (moveModal.isFolder) {
         await moveFolder(moveModal.item.$id, targetFolderId);
-        alert('Folder moved successfully!');
       } else {
         await moveFile(moveModal.item.$id, targetFolderId);
-        alert('File moved successfully!');
       }
       setMoveModal(null);
-      onFileDeleted && onFileDeleted(); // Refresh the list
+      onFileDeleted && onFileDeleted();
     } catch (error) {
-      console.error('Move failed:', error);
       alert('Move failed: ' + error.message);
     }
   };
@@ -85,59 +71,72 @@ const FileList = ({ files, folders, onFolderClick, onFileDeleted }) => {
     return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
   };
 
-  const hasItems = (folders && folders.length > 0) || (files && files.length > 0);
-
-  if (!hasItems) {
-    return <div style={styles.empty}>No files or folders found. Upload something to get started!</div>;
+  if ((!folders || folders.length === 0) && (!files || files.length === 0)) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 text-center bg-zinc-900 rounded-xl border-2 border-dashed border-zinc-800">
+        <div className="p-5 bg-zinc-800 rounded-full mb-4">
+          <FiFolder size={56} className="text-gray-600" />
+        </div>
+        <p className="text-gray-400 text-lg font-medium">No files or folders found</p>
+        <p className="text-gray-600 text-sm mt-1">Upload files to get started!</p>
+      </div>
+    );
   }
 
   return (
-    <div style={styles.container}>
-      {/* Render Folders */}
-      {folders && folders.map((folder) => (
+    <div className="grid gap-3">
+      {/* Folders */}
+      {folders.map((folder) => (
         <div
           key={folder.$id}
-          style={styles.fileItem}
           onClick={() => onFolderClick && onFolderClick(folder)}
           onContextMenu={(e) => handleContextMenu(e, folder, true)}
+          className="group relative flex items-center justify-between p-4 bg-zinc-900 rounded-lg border border-zinc-800 cursor-pointer hover:border-yellow-500/50 hover:shadow-lg hover:shadow-yellow-500/10 transition-all overflow-hidden"
         >
-          <div style={styles.fileInfo}>
-            <FiFolder size={24} color="#ffa726" />
-            <div style={styles.fileDetails}>
-              <div style={styles.fileName}>{folder.name}</div>
-              <div style={styles.fileSize}>Folder</div>
+          <div className="absolute inset-0 bg-gradient-to-r from-yellow-500/0 via-yellow-500/5 to-yellow-500/0 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+          <div className="flex items-center gap-4 relative z-10">
+            <div className="p-3 bg-gradient-to-br from-yellow-500/20 to-amber-500/20 rounded-lg group-hover:from-yellow-500/30 group-hover:to-amber-500/30 transition-all">
+              <FiFolder size={24} className="text-yellow-500" />
+            </div>
+            <div>
+              <p className="font-semibold text-white">{folder.name}</p>
+              <p className="text-xs text-gray-500">Folder</p>
             </div>
           </div>
+          <FiMoreVertical className="text-gray-600 group-hover:text-gray-400 transition-colors relative z-10" size={18} />
         </div>
       ))}
 
-      {/* Render Files */}
-      {files && files.map((file) => (
-        <div 
-          key={file.$id} 
-          style={styles.fileItem}
+      {/* Files */}
+      {files.map((file) => (
+        <div
+          key={file.$id}
           onContextMenu={(e) => handleContextMenu(e, file, false)}
+          className="group relative flex items-center justify-between p-4 bg-zinc-900 rounded-lg border border-zinc-800 hover:border-zinc-700 hover:shadow-md transition-all overflow-hidden"
         >
-          <div style={styles.fileInfo}>
-            <FiFile size={24} color="#4285f4" />
-            <div style={styles.fileDetails}>
-              <div style={styles.fileName}>{file.name}</div>
-              <div style={styles.fileSize}>
+          <div className="absolute inset-0 bg-gradient-to-r from-blue-500/0 via-blue-500/5 to-blue-500/0 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+          <div className="flex items-center gap-4 flex-1 min-w-0 relative z-10">
+            <div className="p-3 bg-gradient-to-br from-blue-500/20 to-cyan-500/20 rounded-lg flex-shrink-0">
+              <FiFile size={24} className="text-blue-400" />
+            </div>
+            <div className="flex flex-col min-w-0 flex-1">
+              <p className="font-medium text-white truncate">{file.name}</p>
+              <p className="text-xs text-gray-500">
                 {formatFileSize(file.size)} • {formatDate(file.created_at)}
-              </div>
+              </p>
             </div>
           </div>
-          <div style={styles.actions}>
+          <div className="flex gap-2 ml-4 relative z-10">
             <button
               onClick={() => handleDownload(file)}
-              style={styles.actionButton}
+              className="p-2 text-gray-500 hover:bg-blue-500/20 hover:text-blue-400 rounded-lg transition-colors"
               title="Download"
             >
               <FiDownload size={18} />
             </button>
             <button
               onClick={() => handleDelete(file)}
-              style={{ ...styles.actionButton, ...styles.deleteButton }}
+              className="p-2 text-gray-500 hover:bg-red-500/20 hover:text-red-400 rounded-lg transition-colors"
               title="Delete"
             >
               <FiTrash2 size={18} />
@@ -146,7 +145,6 @@ const FileList = ({ files, folders, onFolderClick, onFileDeleted }) => {
         </div>
       ))}
 
-      {/* Context Menu */}
       {contextMenu && (
         <ContextMenu
           x={contextMenu.x}
@@ -160,16 +158,15 @@ const FileList = ({ files, folders, onFolderClick, onFileDeleted }) => {
               handleDelete(contextMenu.item);
             }
           }}
-          onMove={() => {
+          onMove={() =>
             setMoveModal({
               item: contextMenu.item,
               isFolder: contextMenu.isFolder,
-            });
-          }}
+            })
+          }
         />
       )}
 
-      {/* Move Modal */}
       {moveModal && (
         <MoveModal
           isOpen={!!moveModal}
@@ -181,67 +178,6 @@ const FileList = ({ files, folders, onFolderClick, onFileDeleted }) => {
       )}
     </div>
   );
-};
-
-const styles = {
-  container: {
-    display: 'grid',
-    gap: '12px',
-  },
-  fileItem: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: '16px',
-    backgroundColor: '#1a1a1a',
-    border: '1px solid #2a2a2a',
-    borderRadius: '8px',
-    transition: 'box-shadow 0.2s ease, border-color 0.2s ease',
-  },
-  fileInfo: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '12px',
-    flex: 1,
-  },
-  fileDetails: {
-    display: 'flex',
-    flexDirection: 'column',
-  },
-  fileName: {
-    fontWeight: '500',
-    color: '#e8e8e8',
-    marginBottom: '4px',
-  },
-  fileSize: {
-    fontSize: '13px',
-    color: '#999',
-  },
-  actions: {
-    display: 'flex',
-    gap: '8px',
-  },
-  actionButton: {
-    padding: '8px',
-    border: 'none',
-    backgroundColor: '#2a2a2a',
-    borderRadius: '4px',
-    cursor: 'pointer',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    transition: 'background-color 0.2s ease',
-    color: '#e8e8e8',
-  },
-  deleteButton: {
-    color: '#ff5252',
-  },
-  empty: {
-    textAlign: 'center',
-    padding: '40px',
-    color: '#999',
-    fontSize: '16px',
-  },
 };
 
 export default FileList;

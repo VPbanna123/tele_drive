@@ -35,6 +35,7 @@ TEMP_DIR = "temp_files"
 os.makedirs(TEMP_DIR, exist_ok=True)
 
 # Get available channels from env
+
 CHANNELS = os.getenv('TELEGRAM_CHANNELS', '').split(',')
 
 # Pydantic models for request bodies

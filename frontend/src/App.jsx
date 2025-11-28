@@ -1,10 +1,10 @@
+
 import React from 'react';
-import FileManager from './components/FileManager';
-import './App.css';
+import FileManager from './component/FileManager';
 
 function App() {
   return (
-    <div className="App">
+    <div className="h-screen bg-black overflow-hidden">
       <FileManager />
     </div>
   );
