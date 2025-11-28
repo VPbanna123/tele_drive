@@ -1,7 +1,7 @@
 venv/
 backend/__pycache__/
 backend/.env
-backend/telegram_drive_session.session
+
 frontend/node_modules/
 frontend/.env
 backend/venv/

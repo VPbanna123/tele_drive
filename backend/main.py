@@ -16,14 +16,15 @@ load_dotenv()
 
 app = FastAPI()
 
+
+
+# Get frontend URL from environment variable
+FRONTEND_URL = os.getenv("FRONTEND_URL", "").strip()
 # CORS configuration
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "http://localhost:5173", 
-        "http://localhost:3000",
-        "http://127.0.0.1:5173",  # Add this for 127.0.0.1
-        "http://127.0.0.1:3000"   # Add this too
+      [FRONTEND_URL] if FRONTEND_URL else [],
     ],
     allow_credentials=True,
     allow_methods=["*"],
